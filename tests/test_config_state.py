@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from voice_codex.config import config_path, dump_config, load_config, save_config
+from voice_codex.models.config import AppConfig
+from voice_codex.models.state import AppStatus
+from voice_codex.state import StateStore, state_path
+
+
+def test_config_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    original = AppConfig(model="base", language="en", auto_paste=False)
+
+    save_config(original, path)
+
+    loaded = load_config(path)
+    assert loaded.model == "base"
+    assert loaded.language == "en"
+    assert loaded.auto_paste is False
+    assert "model: base" in dump_config(loaded)
+
+
+def test_config_ignores_unknown_keys(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    path.write_text("model: tiny\nunknown: value\n", encoding="utf-8")
+
+    assert load_config(path).model == "tiny"
+
+
+def test_invalid_config_root_raises(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    path.write_text("- not\n- a\n- mapping\n", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        load_config(path)
+
+
+def test_platform_paths_linux(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr("voice_codex.config.platform.system", lambda: "Linux")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config-root"))
+    monkeypatch.setattr("voice_codex.state.platform.system", lambda: "Linux")
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state-root"))
+
+    assert config_path() == tmp_path / "config-root" / "voice-codex" / "config.yaml"
+    assert state_path() == tmp_path / "state-root" / "voice-codex" / "state.json"
+
+
+def test_state_store_round_trip(tmp_path: Path) -> None:
+    store = StateStore(tmp_path / "state.json")
+
+    state = store.set_status(AppStatus.RECORDING, pid=123, audio_path="/tmp/a.wav")
+    assert state.status == AppStatus.RECORDING
+
+    loaded = store.read()
+    assert loaded.pid == 123
+    assert loaded.audio_path == "/tmp/a.wav"
+
+    reset = store.reset()
+    assert reset.status == AppStatus.IDLE
+
+
+def test_state_store_handles_invalid_json(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    path.write_text("{", encoding="utf-8")
+
+    state = StateStore(path).read()
+
+    assert state.status == AppStatus.ERROR
+    assert state.error

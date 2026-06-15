@@ -1,0 +1,129 @@
+# Voice Codex
+
+Voice Codex is a local desktop utility for dictating text into terminal AI tools such as Codex CLI, Claude Code, Gemini CLI, Aider, OpenCode, or any terminal that accepts pasted text.
+
+Audio stays on your machine. Speech recognition uses local `faster-whisper`; no cloud API is used.
+
+## Install
+
+```bash
+pipx install .
+```
+
+For Linux desktop integration install the platform tools too:
+
+```bash
+# Ubuntu/Debian X11
+sudo apt install ffmpeg xclip xdotool
+
+# Ubuntu/Debian Wayland
+sudo apt install ffmpeg wl-clipboard ydotool
+
+# Fedora X11
+sudo dnf install ffmpeg xclip xdotool
+
+# Fedora Wayland
+sudo dnf install ffmpeg wl-clipboard ydotool
+
+# Arch X11
+sudo pacman -S ffmpeg xclip xdotool
+
+# Arch Wayland
+sudo pacman -S ffmpeg wl-clipboard ydotool
+```
+
+On macOS, install `ffmpeg`:
+
+```bash
+brew install ffmpeg
+```
+
+On Windows, install `ffmpeg` and make sure it is available in `PATH`.
+
+## Usage
+
+Start the hotkey listener:
+
+```bash
+voice-codex
+```
+
+Default hotkey:
+
+```text
+Ctrl + Alt + Space
+```
+
+Press once to start recording. Press again to stop. Voice Codex transcribes the temporary WAV file locally, copies text to the clipboard, and pastes it into the active terminal input line. It does not press Enter.
+
+On Wayland, global hotkeys from Python apps can be blocked by the compositor. Use your desktop environment's custom keyboard shortcuts and bind the shortcut to:
+
+```bash
+voice-codex toggle
+```
+
+When running from a local checkout without `pipx install .`, bind it to:
+
+```bash
+cd /path/to/voice-codex && uv run voice-codex toggle
+```
+
+Manual commands:
+
+```bash
+voice-codex toggle
+voice-codex status
+voice-codex stop
+voice-codex doctor
+voice-codex config
+voice-codex version
+```
+
+## Config
+
+Config path:
+
+- Linux: `~/.config/voice-codex/config.yaml`
+- macOS: `~/Library/Application Support/voice-codex/config.yaml`
+- Windows: `%APPDATA%/voice-codex/config.yaml`
+
+Default config:
+
+```yaml
+model: small
+language: ru
+device: cpu
+compute_type: int8
+hotkey: ctrl+alt+space
+auto_paste: true
+auto_enter: false
+vad_filter: true
+sample_rate: 16000
+channels: 1
+```
+
+## Doctor
+
+```bash
+voice-codex doctor
+```
+
+Checks:
+
+- `ffmpeg`
+- microphone access
+- `faster-whisper`
+- clipboard support
+- paste support
+- basic permissions placeholder
+
+Wayland auto-paste requires `ydotool`. If it is missing, recognized text is still copied to the clipboard and a warning is logged.
+
+## Development
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```

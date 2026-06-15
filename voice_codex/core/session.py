@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import os
+import signal
+import threading
+from pathlib import Path
+
+from voice_codex.adapters import get_platform_adapter
+from voice_codex.core.recorder import AudioRecorder
+from voice_codex.core.transcriber import WhisperTranscriber
+from voice_codex.logger import get_logger
+from voice_codex.models.config import AppConfig
+from voice_codex.models.state import AppStatus
+from voice_codex.state import StateStore
+
+
+log = get_logger(__name__)
+
+
+class RecordingSession:
+    def __init__(self, config: AppConfig, state_store: StateStore) -> None:
+        self.config = config
+        self.state_store = state_store
+        self.stop_event = threading.Event()
+
+    def install_signal_handlers(self) -> None:
+        def handle_stop(signum: int, frame: object) -> None:
+            log.info("recording_stop_signal", signal=signum)
+            self.stop_event.set()
+
+        signal.signal(signal.SIGINT, handle_stop)
+        signal.signal(signal.SIGTERM, handle_stop)
+
+    def run(self, audio_path: Path) -> str:
+        self.state_store.set_status(
+            AppStatus.RECORDING,
+            pid=os.getpid(),
+            audio_path=str(audio_path),
+            error=None,
+            last_text=None,
+        )
+        AudioRecorder(self.config).record_until(audio_path, self.stop_event)
+        self.state_store.set_status(AppStatus.TRANSCRIBING, audio_path=str(audio_path), error=None)
+        text = WhisperTranscriber(self.config).transcribe(audio_path)
+        if self.config.auto_paste and text:
+            self.state_store.set_status(AppStatus.PASTING, audio_path=str(audio_path), last_text=text, error=None)
+            adapter = get_platform_adapter()
+            adapter.copy(text)
+            if adapter.paste_available():
+                adapter.paste()
+            else:
+                log.warning("paste_unavailable", adapter=adapter.name)
+        self.state_store.write(
+            self.state_store.read().with_status(
+                AppStatus.IDLE,
+                pid=None,
+                audio_path=None,
+                last_text=text,
+                error=None,
+            )
+        )
+        return text
