@@ -121,6 +121,7 @@ sample_rate: 16000
 channels: 1
 recording_temp_dir: null
 recording_filename: recording.wav
+delete_audio_after_transcription: true
 record_queue_timeout: 0.2
 ffmpeg_command: ffmpeg
 shortcut_command: voice-codex toggle
@@ -154,6 +155,8 @@ windows_paste_hotkey:
 ```
 
 `paste_after_transcription: true` means: after Whisper returns text, Voice Codex copies it to the clipboard and triggers the platform paste action into the active terminal. On Linux X11 this is `Ctrl+V` through `xdotool`; on Wayland it uses `ydotool`; on macOS it sends `Command+V`; on Windows it sends `Ctrl+V`.
+
+`delete_audio_after_transcription: true` removes the temporary WAV file after each recording session. Set it to `false` if you want to keep the recorded audio files for debugging.
 
 ## Doctor
 

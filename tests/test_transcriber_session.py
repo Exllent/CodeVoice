@@ -106,3 +106,34 @@ def test_recording_session_copies_and_pastes(monkeypatch: pytest.MonkeyPatch, tm
     state = store.read()
     assert state.status == AppStatus.IDLE
     assert state.last_text == "hello"
+    assert not (tmp_path / "recording.wav").exists()
+
+
+def test_recording_session_keeps_audio_when_configured(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    store = StateStore(tmp_path / "state.json")
+
+    class FakeRecorder:
+        def __init__(self, config: AppConfig) -> None:
+            self.config = config
+
+        def record_until(self, output_path: Path, stop_event: threading.Event) -> Path:
+            output_path.write_bytes(b"wav")
+            return output_path
+
+    class FakeTranscriber:
+        def __init__(self, config: AppConfig) -> None:
+            self.config = config
+
+        def transcribe(self, audio_path: Path) -> str:
+            return "hello"
+
+    monkeypatch.setattr("voice_codex.core.session.AudioRecorder", FakeRecorder)
+    monkeypatch.setattr("voice_codex.core.session.WhisperTranscriber", FakeTranscriber)
+
+    audio_path = tmp_path / "recording.wav"
+    config = AppConfig(copy_to_clipboard=False, paste_after_transcription=False, delete_audio_after_transcription=False)
+
+    text = RecordingSession(config, store).run(audio_path)
+
+    assert text == "hello"
+    assert audio_path.exists()

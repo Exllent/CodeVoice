@@ -38,6 +38,7 @@ def test_config_round_trip_runtime_commands(tmp_path: Path) -> None:
     original = AppConfig(
         recording_temp_dir="/tmp/custom-voice",
         recording_filename="custom.wav",
+        delete_audio_after_transcription=False,
         record_queue_timeout=0.5,
         ffmpeg_command="custom-ffmpeg",
         shortcut_command="custom-toggle",
@@ -55,6 +56,7 @@ def test_config_round_trip_runtime_commands(tmp_path: Path) -> None:
 
     assert loaded.recording_temp_dir == "/tmp/custom-voice"
     assert loaded.recording_filename == "custom.wav"
+    assert loaded.delete_audio_after_transcription is False
     assert loaded.record_queue_timeout == 0.5
     assert loaded.ffmpeg_command == "custom-ffmpeg"
     assert loaded.shortcut_command == "custom-toggle"

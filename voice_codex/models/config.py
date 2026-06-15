@@ -43,6 +43,7 @@ class AppConfig:
     channels: int = 1
     recording_temp_dir: str | None = None
     recording_filename: str = "recording.wav"
+    delete_audio_after_transcription: bool = True
     record_queue_timeout: float = 0.2
     ffmpeg_command: str = "ffmpeg"
     shortcut_command: str = "voice-codex toggle"
