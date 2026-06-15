@@ -91,11 +91,30 @@ Default config:
 
 ```yaml
 model: small
+available_models:
+  - tiny
+  - tiny.en
+  - base
+  - base.en
+  - small
+  - small.en
+  - medium
+  - medium.en
+  - large-v1
+  - large-v2
+  - large-v3
+  - large-v3-turbo
+  - turbo
+  - distil-small.en
+  - distil-medium.en
+  - distil-large-v2
+  - distil-large-v3
 language: ru
 device: cpu
 compute_type: int8
 hotkey: ctrl+alt+space
-auto_paste: true
+copy_to_clipboard: true
+paste_after_transcription: true
 auto_enter: false
 vad_filter: true
 sample_rate: 16000
@@ -133,6 +152,8 @@ windows_paste_hotkey:
   - ctrl
   - v
 ```
+
+`paste_after_transcription: true` means: after Whisper returns text, Voice Codex copies it to the clipboard and triggers the platform paste action into the active terminal. On Linux X11 this is `Ctrl+V` through `xdotool`; on Wayland it uses `ydotool`; on macOS it sends `Command+V`; on Windows it sends `Ctrl+V`.
 
 ## Doctor
 

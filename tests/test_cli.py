@@ -35,6 +35,10 @@ def test_config_command_creates_default_config() -> None:
 
     assert result.exit_code == 0
     assert "model: small" in result.stdout
+    assert "available_models:" in result.stdout
+    assert "copy_to_clipboard: true" in result.stdout
+    assert "paste_after_transcription: true" in result.stdout
+    assert "auto_paste" not in result.stdout
     assert "auto_enter: false" in result.stdout
 
 

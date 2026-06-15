@@ -42,14 +42,16 @@ class RecordingSession:
         AudioRecorder(self.config).record_until(audio_path, self.stop_event)
         self.state_store.set_status(AppStatus.TRANSCRIBING, audio_path=str(audio_path), error=None)
         text = WhisperTranscriber(self.config).transcribe(audio_path)
-        if self.config.auto_paste and text:
-            self.state_store.set_status(AppStatus.PASTING, audio_path=str(audio_path), last_text=text, error=None)
+        should_copy = self.config.copy_to_clipboard or self.config.paste_after_transcription
+        if should_copy and text:
             adapter = get_platform_adapter(self.config)
             adapter.copy(text)
-            if adapter.paste_available():
-                adapter.paste()
-            else:
-                log.warning("paste_unavailable", adapter=adapter.name)
+            if self.config.paste_after_transcription:
+                self.state_store.set_status(AppStatus.PASTING, audio_path=str(audio_path), last_text=text, error=None)
+                if adapter.paste_available():
+                    adapter.paste()
+                else:
+                    log.warning("paste_unavailable", adapter=adapter.name)
         self.state_store.write(
             self.state_store.read().with_status(
                 AppStatus.IDLE,

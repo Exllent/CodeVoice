@@ -1,16 +1,42 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from typing import Literal, get_args
+
+
+WhisperModelName = Literal[
+    "tiny",
+    "tiny.en",
+    "base",
+    "base.en",
+    "small",
+    "small.en",
+    "medium",
+    "medium.en",
+    "large-v1",
+    "large-v2",
+    "large-v3",
+    "large-v3-turbo",
+    "turbo",
+    "distil-small.en",
+    "distil-medium.en",
+    "distil-large-v2",
+    "distil-large-v3",
+]
+
+WHISPER_MODELS: tuple[WhisperModelName, ...] = get_args(WhisperModelName)
 
 
 @dataclass(slots=True)
 class AppConfig:
-    model: str = "small"
+    model: WhisperModelName = "small"
+    available_models: list[WhisperModelName] = field(default_factory=lambda: list(WHISPER_MODELS))
     language: str = "ru"
     device: str = "cpu"
     compute_type: str = "int8"
     hotkey: str = "ctrl+alt+space"
-    auto_paste: bool = True
+    copy_to_clipboard: bool = True
+    paste_after_transcription: bool = True
     auto_enter: bool = False
     vad_filter: bool = True
     sample_rate: int = 16000
@@ -30,9 +56,16 @@ class AppConfig:
     )
     windows_paste_hotkey: list[str] = field(default_factory=lambda: ["ctrl", "v"])
 
+    def __post_init__(self) -> None:
+        if self.model not in self.available_models:
+            allowed = ", ".join(self.available_models)
+            raise ValueError(f"Unsupported model '{self.model}'. Allowed models: {allowed}")
+
     @classmethod
     def from_mapping(cls, values: dict[str, object]) -> "AppConfig":
         allowed = set(cls.__dataclass_fields__)
+        if "auto_paste" in values and "paste_after_transcription" not in values:
+            values = {**values, "paste_after_transcription": values["auto_paste"]}
         kwargs = {key: value for key, value in values.items() if key in allowed}
         return cls(**kwargs)
 

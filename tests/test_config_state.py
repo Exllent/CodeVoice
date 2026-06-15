@@ -5,22 +5,32 @@ from pathlib import Path
 import pytest
 
 from voice_codex.config import config_path, dump_config, load_config, save_config
-from voice_codex.models.config import AppConfig
+from voice_codex.models.config import AppConfig, WHISPER_MODELS
 from voice_codex.models.state import AppStatus
 from voice_codex.state import StateStore, state_path
 
 
 def test_config_round_trip(tmp_path: Path) -> None:
     path = tmp_path / "config.yaml"
-    original = AppConfig(model="base", language="en", auto_paste=False)
+    original = AppConfig(model="base", language="en", paste_after_transcription=False)
 
     save_config(original, path)
 
     loaded = load_config(path)
     assert loaded.model == "base"
     assert loaded.language == "en"
-    assert loaded.auto_paste is False
+    assert loaded.paste_after_transcription is False
     assert "model: base" in dump_config(loaded)
+    assert loaded.available_models == list(WHISPER_MODELS)
+
+
+def test_legacy_auto_paste_maps_to_paste_after_transcription(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    path.write_text("auto_paste: false\n", encoding="utf-8")
+
+    loaded = load_config(path)
+
+    assert loaded.paste_after_transcription is False
 
 
 def test_config_round_trip_runtime_commands(tmp_path: Path) -> None:
@@ -69,6 +79,14 @@ def test_invalid_config_root_raises(tmp_path: Path) -> None:
     path.write_text("- not\n- a\n- mapping\n", encoding="utf-8")
 
     with pytest.raises(ValueError):
+        load_config(path)
+
+
+def test_invalid_model_raises(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    path.write_text("model: no-such-model\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Unsupported model"):
         load_config(path)
 
 
