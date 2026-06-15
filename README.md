@@ -79,6 +79,58 @@ voice-codex config
 voice-codex version
 ```
 
+## Run Without Project Venv
+
+Install the current checkout with `pipx`:
+
+```bash
+cd /home/exllent/Desktop/CodeVoice
+pipx install --force .
+```
+
+After that, use the app directly:
+
+```bash
+voice-codex toggle
+voice-codex status
+voice-codex doctor
+```
+
+If your shell still resolves `voice-codex` from `.venv/bin`, close that shell or run `deactivate`.
+
+## systemd User Toggle
+
+The user service below runs one toggle action and exits:
+
+```ini
+[Unit]
+Description=Toggle Voice Codex recording
+Documentation=file:///home/exllent/Desktop/CodeVoice/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/home/exllent/.local/bin/voice-codex toggle
+Environment=PATH=/home/exllent/.local/bin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=default.target
+```
+
+Reload user systemd after creating it:
+
+```bash
+systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+systemctl --user daemon-reload
+```
+
+Use it like this:
+
+```bash
+systemctl --user start voice-codex-toggle.service
+```
+
+Bind your desktop hotkey to that `systemctl --user start ...` command if Wayland blocks Python global hotkeys.
+
 ## Config
 
 Config path:
