@@ -83,6 +83,13 @@ def test_wayland_paste_warns_when_ydotool_missing(monkeypatch: pytest.MonkeyPatc
         YdotoolPaste(["ydotool", "key", "29:1", "47:1", "47:0", "29:0"]).paste()
 
 
+def test_wayland_paste_requires_uinput_for_ydotool(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("voice_codex.adapters.linux_wayland.command_exists", lambda command: True)
+    monkeypatch.setattr("voice_codex.adapters.linux_wayland.Path.exists", lambda path: False)
+
+    assert YdotoolPaste(["ydotool", "key", "29:1", "47:1", "47:0", "29:0"]).is_available() is False
+
+
 def test_macos_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[list[str], str | None]] = []
     monkeypatch.setattr("voice_codex.adapters.macos.run_command", lambda args, input_text=None: calls.append((args, input_text)))

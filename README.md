@@ -227,6 +227,29 @@ Checks:
 
 Wayland auto-paste requires `ydotool`. If it is missing, recognized text is still copied to the clipboard and a warning is logged.
 
+On Ubuntu Wayland, the packaged `ydotool` also needs `/dev/uinput`. If `voice-codex doctor` shows `✗ paste`, check:
+
+```bash
+ls -l /dev/uinput
+```
+
+Typical durable setup:
+
+```bash
+sudo modprobe uinput
+echo uinput | sudo tee /etc/modules-load.d/uinput.conf
+sudo usermod -aG input "$USER"
+printf '%s\n' 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/80-uinput.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+Log out and log back in after changing groups. Then verify:
+
+```bash
+voice-codex doctor
+```
+
 ## Development
 
 ```bash

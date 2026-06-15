@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from voice_codex.adapters.base import PlatformAdapter, command_exists, run_command
 from voice_codex.models.config import AppConfig
 
@@ -25,7 +28,12 @@ class YdotoolPaste:
         run_command(self.command)
 
     def is_available(self) -> bool:
-        return bool(self.command) and command_exists(self.command[0])
+        if not self.command or not command_exists(self.command[0]):
+            return False
+        if self.command[0] != "ydotool":
+            return True
+        uinput = Path("/dev/uinput")
+        return uinput.exists() and os.access(uinput, os.R_OK | os.W_OK)
 
 
 class LinuxWaylandAdapter(PlatformAdapter):
