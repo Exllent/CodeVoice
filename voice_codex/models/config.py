@@ -31,7 +31,7 @@ WHISPER_MODELS: tuple[WhisperModelName, ...] = get_args(WhisperModelName)
 class AppConfig:
     model: WhisperModelName = "small"
     available_models: list[WhisperModelName] = field(default_factory=lambda: list(WHISPER_MODELS))
-    language: str = "ru"
+    language: str = "en"
     device: str = "cpu"
     compute_type: str = "int8"
     hotkey: str = "ctrl+alt+space"
@@ -48,9 +48,12 @@ class AppConfig:
     ffmpeg_command: str = "ffmpeg"
     shortcut_command: str = "voice-codex toggle"
     x11_clipboard_command: list[str] = field(default_factory=lambda: ["xclip", "-selection", "clipboard"])
-    x11_paste_command: list[str] = field(default_factory=lambda: ["xdotool", "key", "--clearmodifiers", "ctrl+v"])
+    x11_paste_command: list[str] = field(default_factory=lambda: ["xdotool", "key", "--clearmodifiers", "ctrl+shift+v"])
     wayland_clipboard_command: list[str] = field(default_factory=lambda: ["wl-copy"])
-    wayland_paste_command: list[str] = field(default_factory=lambda: ["ydotool", "key", "29:1", "47:1", "47:0", "29:0"])
+    wayland_clipboard_verify_command: list[str] = field(default_factory=lambda: ["wl-paste"])
+    wayland_clipboard_verify_timeout: float = 1.0
+    wayland_paste_delay: float = 0.15
+    wayland_paste_command: list[str] = field(default_factory=lambda: ["ydotool", "key", "ctrl+shift+v"])
     macos_clipboard_command: list[str] = field(default_factory=lambda: ["pbcopy"])
     macos_paste_command: list[str] = field(
         default_factory=lambda: ["osascript", "-e", 'tell application "System Events" to keystroke "v" using command down']

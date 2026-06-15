@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from voice_codex.adapters import get_platform_adapter
-from voice_codex.adapters.linux_wayland import LinuxWaylandAdapter, YdotoolPaste
+from voice_codex.adapters.linux_wayland import LinuxWaylandAdapter, WlCopyClipboard, YdotoolPaste
 from voice_codex.adapters.linux_x11 import LinuxX11Adapter, XclipClipboard, XdotoolPaste
 from voice_codex.adapters.macos import AppleScriptPaste, MacOSAdapter, PbcopyClipboard
 from voice_codex.adapters.windows import WindowsAdapter
@@ -80,14 +80,30 @@ def test_wayland_paste_warns_when_ydotool_missing(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr("voice_codex.adapters.linux_wayland.command_exists", lambda command: False)
 
     with pytest.raises(RuntimeError, match="ydotool"):
-        YdotoolPaste(["ydotool", "key", "29:1", "47:1", "47:0", "29:0"]).paste()
+        YdotoolPaste(["ydotool", "key", "ctrl+shift+v"]).paste()
 
 
 def test_wayland_paste_requires_uinput_for_ydotool(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("voice_codex.adapters.linux_wayland.command_exists", lambda command: True)
     monkeypatch.setattr("voice_codex.adapters.linux_wayland.Path.exists", lambda path: False)
 
-    assert YdotoolPaste(["ydotool", "key", "29:1", "47:1", "47:0", "29:0"]).is_available() is False
+    assert YdotoolPaste(["ydotool", "key", "ctrl+shift+v"]).is_available() is False
+
+
+def test_wayland_copy_verifies_clipboard(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[list[str], str | None]] = []
+
+    class Result:
+        returncode = 0
+        stdout = "hello"
+
+    monkeypatch.setattr("voice_codex.adapters.linux_wayland.run_command", lambda args, input_text=None: calls.append((args, input_text)))
+    monkeypatch.setattr("voice_codex.adapters.linux_wayland.command_exists", lambda command: True)
+    monkeypatch.setattr("voice_codex.adapters.linux_wayland.subprocess.run", lambda *args, **kwargs: Result())
+
+    WlCopyClipboard(["wl-copy"], ["wl-paste"], 0.1).copy("hello")
+
+    assert calls == [(["wl-copy"], "hello")]
 
 
 def test_macos_providers(monkeypatch: pytest.MonkeyPatch) -> None:

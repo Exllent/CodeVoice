@@ -191,10 +191,7 @@ wayland_clipboard_command:
 wayland_paste_command:
   - ydotool
   - key
-  - "29:1"
-  - "47:1"
-  - "47:0"
-  - "29:0"
+  - ctrl+shift+v
 macos_clipboard_command:
   - pbcopy
 macos_paste_command:
