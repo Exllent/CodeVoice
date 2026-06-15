@@ -63,6 +63,19 @@ def _shortcut_command(config: AppConfig | None = None) -> str:
     return cfg.shortcut_command
 
 
+def _wayland_paste_hint(config: AppConfig) -> str | None:
+    if not _is_wayland() or not config.wayland_paste_command:
+        return None
+    if config.wayland_paste_command[0] != "ydotool":
+        return None
+    uinput = Path("/dev/uinput")
+    if not uinput.exists():
+        return "paste: /dev/uinput is missing; load uinput or create the udev node"
+    if not os.access(uinput, os.R_OK | os.W_OK):
+        return "paste: current user cannot read/write /dev/uinput; log out/in after joining the input group"
+    return None
+
+
 def _start_background_session() -> int:
     cfg = load_config()
     audio_path = _audio_path(cfg)
@@ -181,6 +194,9 @@ def doctor() -> None:
     for name, ok in checks:
         typer.echo(f"{'✓' if ok else '✗'} {name}")
         failed = failed or not ok
+    paste_hint = _wayland_paste_hint(cfg)
+    if paste_hint:
+        typer.echo(f"! {paste_hint}")
     if _is_wayland():
         typer.echo(f"! wayland hotkey: bind a desktop shortcut to `{_shortcut_command(cfg)}`")
     if failed:

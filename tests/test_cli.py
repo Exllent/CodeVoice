@@ -148,3 +148,26 @@ def test_doctor_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.exit_code == 1
     assert "✗ ffmpeg" in result.stdout
     assert "✗ clipboard" in result.stdout
+
+
+def test_doctor_explains_missing_wayland_uinput(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeAdapter:
+        def clipboard_available(self) -> bool:
+            return True
+
+        def paste_available(self) -> bool:
+            return False
+
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+    monkeypatch.setattr("voice_codex.cli.platform.system", lambda: "Linux")
+    monkeypatch.setattr("voice_codex.cli.load_config", lambda: AppConfig())
+    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda config: FakeAdapter())
+    monkeypatch.setattr("voice_codex.cli.shutil.which", lambda command: "/usr/bin/ffmpeg")
+    monkeypatch.setattr("voice_codex.cli.AudioRecorder.microphone_available", lambda: True)
+    monkeypatch.setattr("voice_codex.cli.WhisperTranscriber.available", lambda: True)
+    monkeypatch.setattr("voice_codex.cli.Path.exists", lambda path: False)
+
+    result = runner.invoke(app, ["doctor"])
+
+    assert result.exit_code == 1
+    assert "/dev/uinput is missing" in result.stdout
