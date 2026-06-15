@@ -23,6 +23,40 @@ def test_config_round_trip(tmp_path: Path) -> None:
     assert "model: base" in dump_config(loaded)
 
 
+def test_config_round_trip_runtime_commands(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    original = AppConfig(
+        recording_temp_dir="/tmp/custom-voice",
+        recording_filename="custom.wav",
+        record_queue_timeout=0.5,
+        ffmpeg_command="custom-ffmpeg",
+        shortcut_command="custom-toggle",
+        x11_clipboard_command=["copy"],
+        x11_paste_command=["paste"],
+        wayland_clipboard_command=["wl-copy-custom"],
+        wayland_paste_command=["ydotool-custom", "paste"],
+        macos_clipboard_command=["pbcopy-custom"],
+        macos_paste_command=["osascript-custom"],
+        windows_paste_hotkey=["ctrl", "shift", "v"],
+    )
+
+    save_config(original, path)
+    loaded = load_config(path)
+
+    assert loaded.recording_temp_dir == "/tmp/custom-voice"
+    assert loaded.recording_filename == "custom.wav"
+    assert loaded.record_queue_timeout == 0.5
+    assert loaded.ffmpeg_command == "custom-ffmpeg"
+    assert loaded.shortcut_command == "custom-toggle"
+    assert loaded.x11_clipboard_command == ["copy"]
+    assert loaded.x11_paste_command == ["paste"]
+    assert loaded.wayland_clipboard_command == ["wl-copy-custom"]
+    assert loaded.wayland_paste_command == ["ydotool-custom", "paste"]
+    assert loaded.macos_clipboard_command == ["pbcopy-custom"]
+    assert loaded.macos_paste_command == ["osascript-custom"]
+    assert loaded.windows_paste_hotkey == ["ctrl", "shift", "v"]
+
+
 def test_config_ignores_unknown_keys(tmp_path: Path) -> None:
     path = tmp_path / "config.yaml"
     path.write_text("model: tiny\nunknown: value\n", encoding="utf-8")

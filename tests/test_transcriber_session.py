@@ -96,7 +96,7 @@ def test_recording_session_copies_and_pastes(monkeypatch: pytest.MonkeyPatch, tm
 
     monkeypatch.setattr("voice_codex.core.session.AudioRecorder", FakeRecorder)
     monkeypatch.setattr("voice_codex.core.session.WhisperTranscriber", FakeTranscriber)
-    monkeypatch.setattr("voice_codex.core.session.get_platform_adapter", lambda: FakeAdapter())
+    monkeypatch.setattr("voice_codex.core.session.get_platform_adapter", lambda config: FakeAdapter())
 
     text = RecordingSession(AppConfig(), store).run(tmp_path / "recording.wav")
 

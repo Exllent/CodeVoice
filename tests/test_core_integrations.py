@@ -66,7 +66,7 @@ def test_windows_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "pyautogui", SimpleNamespace(hotkey=lambda *keys: hotkeys.append(keys)))
 
     clipboard = PyperclipClipboard()
-    paste = PyAutoGuiPaste()
+    paste = PyAutoGuiPaste(["ctrl", "v"])
     clipboard.copy("hello")
     paste.paste()
 
@@ -84,8 +84,8 @@ def test_facade_modules(monkeypatch: pytest.MonkeyPatch) -> None:
         clipboard = SimpleNamespace(copy=lambda text: copied.append(text))
         paste_provider = SimpleNamespace(paste=lambda: pasted.append(True))
 
-    monkeypatch.setattr("voice_codex.core.clipboard.get_platform_adapter", lambda: Adapter())
-    monkeypatch.setattr("voice_codex.core.paste.get_platform_adapter", lambda: Adapter())
+    monkeypatch.setattr("voice_codex.core.clipboard.get_platform_adapter", lambda config: Adapter())
+    monkeypatch.setattr("voice_codex.core.paste.get_platform_adapter", lambda config: Adapter())
 
     from voice_codex.clipboard import copy_text
     from voice_codex.paste import paste_text

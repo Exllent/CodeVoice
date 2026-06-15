@@ -44,7 +44,7 @@ class RecordingSession:
         text = WhisperTranscriber(self.config).transcribe(audio_path)
         if self.config.auto_paste and text:
             self.state_store.set_status(AppStatus.PASTING, audio_path=str(audio_path), last_text=text, error=None)
-            adapter = get_platform_adapter()
+            adapter = get_platform_adapter(self.config)
             adapter.copy(text)
             if adapter.paste_available():
                 adapter.paste()

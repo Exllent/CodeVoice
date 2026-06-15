@@ -100,6 +100,38 @@ auto_enter: false
 vad_filter: true
 sample_rate: 16000
 channels: 1
+recording_temp_dir: null
+recording_filename: recording.wav
+record_queue_timeout: 0.2
+ffmpeg_command: ffmpeg
+shortcut_command: voice-codex toggle
+x11_clipboard_command:
+  - xclip
+  - -selection
+  - clipboard
+x11_paste_command:
+  - xdotool
+  - key
+  - --clearmodifiers
+  - ctrl+v
+wayland_clipboard_command:
+  - wl-copy
+wayland_paste_command:
+  - ydotool
+  - key
+  - "29:1"
+  - "47:1"
+  - "47:0"
+  - "29:0"
+macos_clipboard_command:
+  - pbcopy
+macos_paste_command:
+  - osascript
+  - -e
+  - tell application "System Events" to keystroke "v" using command down
+windows_paste_hotkey:
+  - ctrl
+  - v
 ```
 
 ## Doctor

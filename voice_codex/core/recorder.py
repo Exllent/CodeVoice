@@ -38,7 +38,7 @@ class AudioRecorder:
             ):
                 while not stop_event.is_set():
                     try:
-                        wav_file.writeframes(frames.get(timeout=0.2))
+                        wav_file.writeframes(frames.get(timeout=self.config.record_queue_timeout))
                     except queue.Empty:
                         continue
                 while not frames.empty():

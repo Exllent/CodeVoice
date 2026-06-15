@@ -7,6 +7,7 @@ from voice_codex.adapters.linux_wayland import LinuxWaylandAdapter, YdotoolPaste
 from voice_codex.adapters.linux_x11 import LinuxX11Adapter, XclipClipboard, XdotoolPaste
 from voice_codex.adapters.macos import AppleScriptPaste, MacOSAdapter, PbcopyClipboard
 from voice_codex.adapters.windows import WindowsAdapter
+from voice_codex.models.config import AppConfig
 
 
 def test_select_linux_wayland(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -46,16 +47,31 @@ def test_xclip_copy_uses_xclip(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[list[str], str | None]] = []
     monkeypatch.setattr("voice_codex.adapters.linux_x11.run_command", lambda args, input_text=None: calls.append((args, input_text)))
 
-    XclipClipboard().copy("hello")
+    XclipClipboard(["xclip", "-selection", "clipboard"]).copy("hello")
 
     assert calls == [(["xclip", "-selection", "clipboard"], "hello")]
+
+
+def test_x11_adapter_uses_config_commands(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[list[str], str | None]] = []
+    cfg = AppConfig(x11_clipboard_command=["copy-tool"], x11_paste_command=["paste-tool", "paste"])
+    monkeypatch.setattr("voice_codex.adapters.linux_x11.run_command", lambda args, input_text=None: calls.append((args, input_text)))
+    monkeypatch.setattr("voice_codex.adapters.linux_x11.command_exists", lambda command: True)
+
+    adapter = LinuxX11Adapter(cfg)
+    adapter.copy("hello")
+    adapter.paste()
+
+    assert adapter.clipboard_available() is True
+    assert adapter.paste_available() is True
+    assert calls == [(["copy-tool"], "hello"), (["paste-tool", "paste"], None)]
 
 
 def test_xdotool_paste_uses_ctrl_v(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[list[str], str | None]] = []
     monkeypatch.setattr("voice_codex.adapters.linux_x11.run_command", lambda args, input_text=None: calls.append((args, input_text)))
 
-    XdotoolPaste().paste()
+    XdotoolPaste(["xdotool", "key", "--clearmodifiers", "ctrl+v"]).paste()
 
     assert calls == [(["xdotool", "key", "--clearmodifiers", "ctrl+v"], None)]
 
@@ -64,15 +80,15 @@ def test_wayland_paste_warns_when_ydotool_missing(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr("voice_codex.adapters.linux_wayland.command_exists", lambda command: False)
 
     with pytest.raises(RuntimeError, match="ydotool"):
-        YdotoolPaste().paste()
+        YdotoolPaste(["ydotool", "key", "29:1", "47:1", "47:0", "29:0"]).paste()
 
 
 def test_macos_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[list[str], str | None]] = []
     monkeypatch.setattr("voice_codex.adapters.macos.run_command", lambda args, input_text=None: calls.append((args, input_text)))
 
-    PbcopyClipboard().copy("hello")
-    AppleScriptPaste().paste()
+    PbcopyClipboard(["pbcopy"]).copy("hello")
+    AppleScriptPaste(["osascript", "-e", 'tell application "System Events" to keystroke "v" using command down']).paste()
 
     assert calls[0] == (["pbcopy"], "hello")
     assert "osascript" in calls[1][0]

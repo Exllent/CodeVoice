@@ -90,7 +90,7 @@ def test_doctor_success(monkeypatch: pytest.MonkeyPatch) -> None:
             return True
 
     monkeypatch.setattr("voice_codex.cli.load_config", lambda: AppConfig())
-    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda: FakeAdapter())
+    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda config: FakeAdapter())
     monkeypatch.setattr("voice_codex.cli.shutil.which", lambda command: "/usr/bin/ffmpeg")
     monkeypatch.setattr("voice_codex.cli.AudioRecorder.microphone_available", lambda: True)
     monkeypatch.setattr("voice_codex.cli.WhisperTranscriber.available", lambda: True)
@@ -113,7 +113,7 @@ def test_doctor_warns_about_wayland_hotkey(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
     monkeypatch.setattr("voice_codex.cli.platform.system", lambda: "Linux")
     monkeypatch.setattr("voice_codex.cli.load_config", lambda: AppConfig())
-    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda: FakeAdapter())
+    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda config: FakeAdapter())
     monkeypatch.setattr("voice_codex.cli.shutil.which", lambda command: "/usr/bin/ffmpeg")
     monkeypatch.setattr("voice_codex.cli.AudioRecorder.microphone_available", lambda: True)
     monkeypatch.setattr("voice_codex.cli.WhisperTranscriber.available", lambda: True)
@@ -134,7 +134,7 @@ def test_doctor_failure(monkeypatch: pytest.MonkeyPatch) -> None:
             return False
 
     monkeypatch.setattr("voice_codex.cli.load_config", lambda: AppConfig())
-    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda: FakeAdapter())
+    monkeypatch.setattr("voice_codex.cli.get_platform_adapter", lambda config: FakeAdapter())
     monkeypatch.setattr("voice_codex.cli.shutil.which", lambda command: None)
     monkeypatch.setattr("voice_codex.cli.AudioRecorder.microphone_available", lambda: False)
     monkeypatch.setattr("voice_codex.cli.WhisperTranscriber.available", lambda: False)

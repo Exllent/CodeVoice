@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from voice_codex.adapters.base import PlatformAdapter
+from voice_codex.models.config import AppConfig
 
 
 class PyperclipClipboard:
@@ -18,10 +19,13 @@ class PyperclipClipboard:
 
 
 class PyAutoGuiPaste:
+    def __init__(self, hotkey: list[str]) -> None:
+        self.hotkey = hotkey
+
     def paste(self) -> None:
         import pyautogui
 
-        pyautogui.hotkey("ctrl", "v")
+        pyautogui.hotkey(*self.hotkey)
 
     def is_available(self) -> bool:
         try:
@@ -32,5 +36,6 @@ class PyAutoGuiPaste:
 
 
 class WindowsAdapter(PlatformAdapter):
-    def __init__(self) -> None:
-        super().__init__("windows", PyperclipClipboard(), PyAutoGuiPaste())
+    def __init__(self, config: AppConfig | None = None) -> None:
+        cfg = config or AppConfig()
+        super().__init__("windows", PyperclipClipboard(), PyAutoGuiPaste(cfg.windows_paste_hotkey))
